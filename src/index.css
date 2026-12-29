@@ -895,7 +895,7 @@ body {
   overflow: hidden;
 }
 
-/* Top-right social link buttons — Liquid Glass UI pills */
+/* Top-right social link buttons — Forged Obsidian Gothic plates */
 .c-buttons {
   --link: var(--text);
   gap: 10px;
@@ -907,68 +907,59 @@ body {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border-radius: 999px;
-  min-height: 48px;
+  border-radius: 3px;
+  min-height: 46px;
   padding: 0 20px;
   align-items: center;
   gap: 11px;
+  font-size: 13.5px;
   font-weight: 500;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
   display: flex;
-  color: rgba(255, 248, 248, 0.96);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.05) 45%,
-    rgba(232, 20, 31, 0.12) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(10px) saturate(165%);
-  backdrop-filter: blur(10px) saturate(165%);
+  color: rgba(246, 238, 238, 0.92);
+  background: linear-gradient(180deg, rgba(20, 6, 8, 0.86) 0%, rgba(8, 2, 3, 0.92) 100%);
+  border: 1px solid rgba(232, 20, 31, 0.34);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -8px 18px rgba(232, 20, 31, 0.14),
-    0 10px 26px rgba(0, 0, 0, 0.36),
-    0 0 1px rgba(255, 255, 255, 0.35);
-  transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    inset 0 1px 0 rgba(232, 20, 31, 0.14),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.55),
+    0 8px 22px rgba(0, 0, 0, 0.52);
+  transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Curved liquid glass specular highlight */
+/* Sharp gothic corner bracket highlights */
 .c-buttons li > *::before {
   content: '';
   position: absolute;
-  inset: 1px 2px 52%;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.06) 100%
-  );
+  inset: 0;
   pointer-events: none;
   z-index: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / 8px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 1px 8px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 8px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 1px 8px no-repeat;
+  opacity: 0.72;
+  transition: opacity 0.3s ease, background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Moving glass light sheen sweep on hover */
+/* Razor crimson bottom energy line expanding from center on hover */
 .c-buttons li > *::after {
   content: '';
   position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: -60%;
-  width: 45%;
-  background: linear-gradient(
-    105deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.38) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-22deg) translateX(0);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), #ff5c66, var(--accent), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
   pointer-events: none;
-  z-index: 0;
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1;
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .c-buttons li > * > * {
@@ -977,14 +968,14 @@ body {
 }
 
 .c-buttons li > *:active {
-  transform: scale(0.955);
+  transform: scale(0.96);
 }
 
 .c-buttons svg {
-  width: 19px;
-  height: 19px;
-  color: var(--link);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
 }
 
 [data-glow] svg {
@@ -1325,27 +1316,29 @@ body {
   }
 
   .t-poster .c-buttons a:hover {
-    background: linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 90, 100, 0.14) 45%,
-      rgba(232, 20, 31, 0.28) 100%
-    );
-    border-color: rgba(255, 210, 214, 0.58);
-    transform: translateY(-2px) scale(1.02);
+    background: linear-gradient(180deg, rgba(62, 10, 14, 0.92) 0%, rgba(22, 4, 6, 0.96) 100%);
+    border-color: rgba(232, 20, 31, 0.85);
+    color: #fff;
+    transform: translateY(-2px);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.62),
-      inset 0 -10px 20px rgba(232, 20, 31, 0.26),
-      0 14px 32px rgba(0, 0, 0, 0.45),
-      0 0 26px rgba(232, 20, 31, 0.38);
+      inset 0 1px 0 rgba(255, 90, 100, 0.32),
+      inset 0 -10px 22px rgba(232, 20, 31, 0.22),
+      0 10px 28px rgba(0, 0, 0, 0.58),
+      0 0 22px rgba(232, 20, 31, 0.32);
+  }
+
+  .t-poster .c-buttons a:hover::before {
+    opacity: 1;
+    background-size: 16px 1px, 1px 16px, 16px 1px, 1px 16px;
   }
 
   .t-poster .c-buttons a:hover::after {
-    transform: skewX(-22deg) translateX(480%);
+    transform: scaleX(1);
   }
 
   .t-poster .c-buttons a:hover svg {
-    transform: scale(1.14);
+    color: #ff4a54;
+    transform: scale(1.1);
   }
 }
 
