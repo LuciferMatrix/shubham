@@ -40,9 +40,9 @@ export const SOCIAL_LINKS: SocialLink[] = [
 export const ABOUT_ME = {
   heading: 'About me',
   paragraphs: [
-    "Hey, I'm Shubham — I love building things that feel sharp, minimal, and alive on screen.",
-    'Late-night coding, clean interfaces, music on loop, and figuring out how things work under the hood are kind of my comfort zone.',
-    'Always curious, always experimenting — just mixing a bit of philosophy with code.',
+    "I'm Shubham — running mostly on backchodi, loud music, and zero patience for boring people.",
+    'Daily routine? Irritating humans just enough to keep things interesting, messing with randoms for the plot, and disappearing when it gets too peaceful.',
+    'Take nothing too seriously, pretend like nothing bothers me, and enjoy the chaos. HeHeHe.',
   ],
 } as const
 
