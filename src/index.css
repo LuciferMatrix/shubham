@@ -1010,12 +1010,12 @@ body {
 }
 
 .t-poster .c-main .c-bio {
-  font-size: calc(var(--fs) * 1.45);
+  font-size: calc(var(--fs) * 1.32);
   grid-area: bio;
   align-self: end;
-  max-width: 26ch;
+  max-width: 44ch;
   margin-top: 0;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 
 .t-poster .c-main .c-foot {
