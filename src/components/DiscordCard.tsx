@@ -12,12 +12,25 @@ interface LanyardDiscordUser {
   discriminator?: string
 }
 
+interface LanyardTimestamps {
+  start?: number
+  end?: number
+}
+
+interface LanyardEmoji {
+  id?: string
+  name: string
+  animated?: boolean
+}
+
 interface LanyardActivity {
   type: number
   name: string
   details?: string
   state?: string
   application_id?: string
+  timestamps?: LanyardTimestamps
+  emoji?: LanyardEmoji
   assets?: {
     large_image?: string
     small_image?: string
@@ -29,6 +42,7 @@ interface LanyardSpotify {
   artist: string
   album: string
   album_art_url?: string
+  timestamps?: LanyardTimestamps
 }
 
 interface LanyardData {
@@ -40,18 +54,29 @@ interface LanyardData {
 }
 
 interface RichActivity {
+  kind: 'spotify' | 'game' | 'stream' | 'listen' | 'watch' | 'compete'
+  label: string
   name: string
   details?: string
   state?: string
   largeImage?: string
   smallImage?: string
+  timestamps?: LanyardTimestamps
+}
+
+interface CustomStatus {
+  text: string
+  emojiUrl?: string
+  emojiName?: string
 }
 
 interface PresenceState {
   status: PresenceStatus
   displayName: string
+  username?: string
   avatar: string
   activity?: RichActivity
+  customStatus?: CustomStatus
 }
 
 const STATUS_LABELS: Record<PresenceStatus, string> = {
@@ -59,6 +84,15 @@ const STATUS_LABELS: Record<PresenceStatus, string> = {
   idle: 'Idle',
   dnd: 'Do not disturb',
   offline: 'Offline',
+}
+
+function formatMs(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000))
+  const hrs = Math.floor(totalSec / 3600)
+  const mins = Math.floor((totalSec % 3600) / 60)
+  const secs = totalSec % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`
 }
 
 function getDefaultDiscordAvatar(userId: string): string {
@@ -96,6 +130,21 @@ function resolveActivityImage(asset?: string, appId?: string): string | undefine
   return undefined
 }
 
+function parseActivityMeta(type: number): { kind: RichActivity['kind']; label: string } {
+  switch (type) {
+    case 1:
+      return { kind: 'stream', label: 'Streaming' }
+    case 2:
+      return { kind: 'listen', label: 'Listening to' }
+    case 3:
+      return { kind: 'watch', label: 'Watching' }
+    case 5:
+      return { kind: 'compete', label: 'Competing in' }
+    default:
+      return { kind: 'game', label: 'Playing' }
+  }
+}
+
 function parseLanyardData(data: LanyardData): PresenceState {
   const rawStatus = String(data.discord_status || 'offline').toLowerCase()
   const status: PresenceStatus =
@@ -108,28 +157,72 @@ function parseLanyardData(data: LanyardData): PresenceState {
     user?.global_name || user?.display_name || user?.username || PROFILE.name
   const avatar = resolveDiscordAvatar(user)
 
+  let customStatus: CustomStatus | undefined
+  const customAct = data.activities?.find((a) => a.type === 4)
+  if (customAct && (customAct.state || customAct.emoji)) {
+    const emoji = customAct.emoji
+    customStatus = {
+      text: customAct.state || '',
+      emojiUrl: emoji?.id
+        ? `https://cdn.discordapp.com/emojis/${emoji.id}.${emoji.animated ? 'gif' : 'webp'}?size=44`
+        : undefined,
+      emojiName: emoji && !emoji.id ? emoji.name : undefined,
+    }
+  }
+
   let activity: RichActivity | undefined
   if (data.listening_to_spotify && data.spotify) {
     activity = {
-      name: 'Spotify',
-      details: data.spotify.song,
-      state: data.spotify.artist,
+      kind: 'spotify',
+      label: 'Listening to Spotify',
+      name: data.spotify.song,
+      details: data.spotify.artist,
+      state: data.spotify.album,
       largeImage: data.spotify.album_art_url,
+      timestamps: data.spotify.timestamps,
     }
   } else if (data.activities && data.activities.length > 0) {
-    const primary = data.activities.find((a) => a.type !== 4) || data.activities[0]
+    const primary = data.activities.find((a) => a.type !== 4)
     if (primary) {
+      const meta = parseActivityMeta(primary.type)
       activity = {
-        name: primary.type === 4 ? primary.state || primary.name : primary.name,
-        details: primary.type === 4 ? undefined : primary.details,
-        state: primary.type === 4 ? undefined : primary.state,
+        kind: meta.kind,
+        label: meta.label,
+        name: primary.name,
+        details: primary.details,
+        state: primary.state,
         largeImage: resolveActivityImage(primary.assets?.large_image, primary.application_id),
         smallImage: resolveActivityImage(primary.assets?.small_image, primary.application_id),
+        timestamps: primary.timestamps,
       }
     }
   }
 
-  return { status, displayName, avatar, activity }
+  return { status, displayName, username: user?.username, avatar, activity, customStatus }
+}
+
+function ActivityFallbackIcon({ kind }: { kind: RichActivity['kind'] }) {
+  if (kind === 'spotify' || kind === 'listen') {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h2v-7H5v-1a7 7 0 0 1 14 0v1h-3v7h2a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z" />
+      </svg>
+    )
+  }
+  if (kind === 'watch') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <path d="m10 9.5 5 2.5-5 2.5Z" fill="currentColor" stroke="none" />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="6.5" width="19" height="11" rx="4" />
+      <path d="M7.5 10.5v3M6 12h3M15.5 11.2h.01M18 12.8h.01" />
+    </svg>
+  )
 }
 
 export function DiscordCard() {
@@ -139,6 +232,7 @@ export function DiscordCard() {
     displayName: PROFILE.name,
     avatar: getDefaultDiscordAvatar(userId),
   })
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     let active = true
@@ -146,7 +240,6 @@ export function DiscordCard() {
     let heartbeatTimer: number | undefined
     let reconnectTimer: number | undefined
 
-    // 1. Initial REST fetch for instant status & avatar paint
     const fetchInitial = async () => {
       try {
         const res = await fetch(`https://api.lanyard.rest/v1/users/${userId}`)
@@ -156,11 +249,10 @@ export function DiscordCard() {
           setPresence(parseLanyardData(json.data as LanyardData))
         }
       } catch {
-        // Keep graceful offline fallback if network is unavailable
+        // Keep graceful offline fallback
       }
     }
 
-    // 2. Real-time WebSocket updates via Lanyard
     const connectWs = () => {
       if (!active) return
       try {
@@ -174,7 +266,6 @@ export function DiscordCard() {
         try {
           const msg = JSON.parse(event.data)
           if (msg.op === 1 && msg.d?.heartbeat_interval) {
-            // Subscribe to this Discord user ID
             ws?.send(JSON.stringify({ op: 2, d: { subscribe_to_id: userId } }))
             window.clearInterval(heartbeatTimer)
             heartbeatTimer = window.setInterval(() => {
@@ -220,11 +311,35 @@ export function DiscordCard() {
     }
   }, [userId])
 
+  // Tick every second only when an active timestamp is displayed
+  const hasTimestamps = Boolean(
+    presence.activity?.timestamps?.start || presence.activity?.timestamps?.end
+  )
+  useEffect(() => {
+    if (!hasTimestamps) return
+    setNow(Date.now())
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [hasTimestamps])
+
   const statusText = STATUS_LABELS[presence.status]
-  const subLabel =
-    presence.status !== 'offline' && presence.activity?.name
-      ? `${statusText} · ${presence.activity.name}`
-      : statusText
+  const activity = presence.activity
+  const customStatus = presence.customStatus
+
+  let progressRatio = 0
+  let startLabel = ''
+  let endLabel = ''
+  let elapsedLabel = ''
+
+  if (activity?.timestamps?.start && activity.timestamps.end) {
+    const total = Math.max(1, activity.timestamps.end - activity.timestamps.start)
+    const elapsed = Math.max(0, Math.min(total, now - activity.timestamps.start))
+    progressRatio = elapsed / total
+    startLabel = formatMs(elapsed)
+    endLabel = formatMs(total)
+  } else if (activity?.timestamps?.start) {
+    elapsedLabel = `${formatMs(now - activity.timestamps.start)} elapsed`
+  }
 
   return (
     <a
@@ -236,6 +351,71 @@ export function DiscordCard() {
       rel="noopener noreferrer"
       title={`Discord ID: ${userId}`}
     >
+      {/* Live activity slot ABOVE the Discord ID row */}
+      <div className="c-activity-wrap">
+        {activity ? (
+          <div className="c-rpc c-rpc-top" data-kind={activity.kind}>
+            <div className="c-rpc-head">
+              <span className="c-rpc-live" aria-hidden="true">
+                {activity.kind === 'spotify' ? (
+                  <span className="c-eq">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <span className="c-live-dot" />
+                )}
+              </span>
+              <span>{activity.label}</span>
+            </div>
+            <div className="c-rpc-body">
+              <div className="c-rpc-art">
+                {activity.largeImage ? (
+                  <img src={activity.largeImage} alt="" />
+                ) : (
+                  <div className="c-rpc-icon">
+                    <ActivityFallbackIcon kind={activity.kind} />
+                  </div>
+                )}
+                {activity.smallImage && (
+                  <img src={activity.smallImage} alt="" />
+                )}
+              </div>
+              <p>
+                <b>{activity.name}</b>
+                {activity.details && <span>{activity.details}</span>}
+                {activity.state && <span>{activity.state}</span>}
+                {startLabel && endLabel ? (
+                  <span
+                    className="c-bar"
+                    style={{ '--at': progressRatio.toFixed(4) } as React.CSSProperties}
+                  >
+                    <time>{startLabel}</time>
+                    <i />
+                    <time>{endLabel}</time>
+                  </span>
+                ) : (
+                  elapsedLabel && <span className="c-elapsed">{elapsedLabel}</span>
+                )}
+              </p>
+            </div>
+          </div>
+        ) : customStatus && (customStatus.text || customStatus.emojiUrl || customStatus.emojiName) ? (
+          <div className="c-custom-status">
+            {customStatus.emojiUrl && <img src={customStatus.emojiUrl} alt="" />}
+            {customStatus.emojiName && <span>{customStatus.emojiName}</span>}
+            {customStatus.text && <span className="c-cs-text">{customStatus.text}</span>}
+          </div>
+        ) : (
+          <div className="c-activity-idle">
+            <i aria-hidden="true" />
+            <span>No live activity</span>
+          </div>
+        )}
+      </div>
+
+      {/* Discord ID row */}
       <div className="c-dc-who">
         <span className="c-dc-face">
           <img
@@ -252,26 +432,9 @@ export function DiscordCard() {
         </span>
         <p>
           <b>{presence.displayName}</b>
-          <span>{subLabel}</span>
+          <span>{statusText}</span>
         </p>
       </div>
-      {presence.activity?.details && (
-        <div className="c-rpc">
-          {presence.activity.largeImage && (
-            <div className="c-rpc-art">
-              <img src={presence.activity.largeImage} alt="" />
-              {presence.activity.smallImage && (
-                <img src={presence.activity.smallImage} alt="" />
-              )}
-            </div>
-          )}
-          <p>
-            <b>{presence.activity.name}</b>
-            <span>{presence.activity.details}</span>
-            {presence.activity.state && <span>{presence.activity.state}</span>}
-          </p>
-        </div>
-      )}
     </a>
   )
 }
