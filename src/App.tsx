@@ -1,0 +1,235 @@
+import { type CSSProperties, useEffect, useRef } from 'react'
+import { AudioPlayer } from './components/AudioPlayer'
+import { DiscordCard } from './components/DiscordCard'
+import {
+  DiscordIcon,
+  EarlyBadgeIcon,
+  EyeIcon,
+  GitHubIcon,
+} from './components/Icons'
+import { StatueScene } from './components/StatueScene'
+import { ABOUT_ME, PROFILE, SKILLS, SOCIAL_LINKS } from './data/profile'
+
+const SITE_VARS = {
+  '--bg': '#050303',
+  '--text': '#f6eeee',
+  '--muted': '#b9a5a5',
+  '--accent': '#e8141f',
+  '--border': '#5a2226',
+  '--on-accent': '#ffffff',
+  '--head': 'var(--font-blackletter), Georgia, serif',
+  '--body': 'var(--font-geist), sans-serif',
+  '--hs': '1',
+  '--ns': '1',
+  '--bw': '400',
+  '--hw': '400',
+  '--ls': '-0.03em',
+  '--hst': 'normal',
+  '--bst': 'normal',
+  '--fs': '15px',
+  '--lh': '1.6',
+  '--sp': '1',
+  '--dim': '0',
+  '--g1': '#3d0509',
+  '--g2': '#050303',
+  '--ga': '180deg',
+  '--blur': '0px',
+  '--pos': 'center',
+  '--ps': '28px',
+  '--po': '0.4',
+  '--co': '45%',
+  '--cb': '18px',
+  '--cr': '20px',
+  '--cw': '560px',
+  '--mo': '1',
+  '--dp': '0.7',
+  '--th': '16px',
+  '--as': '100px',
+  '--ar': '50%',
+  '--screen': '100svh',
+  '--beat': '1.000',
+  '--sx': '0',
+  '--sy': '0',
+} as CSSProperties
+
+export function App() {
+  const siteRef = useRef<HTMLDivElement>(null)
+  const pointerRef = useRef({ x: 0, y: 0 })
+  const beatRef = useRef(0)
+
+  // Track pointer position for parallax (--sx, --sy)
+  useEffect(() => {
+    let rafId = 0
+    let targetX = 0
+    let targetY = 0
+    let curX = 0
+    let curY = 0
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const w = window.innerWidth || 1
+      const h = window.innerHeight || 1
+      targetX = Math.max(-1, Math.min(1, (e.clientX / w) * 2 - 1))
+      targetY = Math.max(-1, Math.min(1, (e.clientY / h) * 2 - 1))
+      pointerRef.current.x = targetX
+      pointerRef.current.y = targetY
+    }
+
+    const onLeave = () => {
+      targetX = 0
+      targetY = 0
+      pointerRef.current.x = 0
+      pointerRef.current.y = 0
+    }
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick)
+      curX += (targetX - curX) * 0.08
+      curY += (targetY - curY) * 0.08
+      if (siteRef.current) {
+        siteRef.current.style.setProperty('--sx', curX.toFixed(4))
+        siteRef.current.style.setProperty('--sy', curY.toFixed(4))
+      }
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerleave', onLeave, { passive: true })
+    rafId = requestAnimationFrame(tick)
+
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerleave', onLeave)
+    }
+  }, [])
+
+  return (
+    <>
+      <main>
+        <div
+          ref={siteRef}
+          className="site t-poster"
+          style={SITE_VARS}
+          data-mode="live"
+          data-align="left"
+          data-hover="none"
+          data-entrance="rise"
+          data-cursor="none"
+          data-case="none"
+        >
+          <div className="s-back" aria-hidden="true">
+            <div className="s-back-in" data-type="world" data-parallax="true">
+              <StatueScene beatRef={beatRef} pointerRef={pointerRef} />
+            </div>
+          </div>
+
+          <div className="s-page">
+            <div className="c-stage">
+              <header
+                className="c-card c-main rv"
+                data-edit="profile"
+                style={{ '--len': PROFILE.name.length } as CSSProperties}
+              >
+                <div className="c-slab">
+                  <div className="c-inside">
+                    <div className="c-who">
+                      <div className="c-name">
+                        <h1>{PROFILE.name}</h1>
+                        <ul className="c-badges" aria-label="Badges">
+                          <li data-tip={PROFILE.badge}>
+                            <EarlyBadgeIcon />
+                          </li>
+                        </ul>
+                      </div>
+                      <p className="c-bio">{PROFILE.bio}</p>
+                      <DiscordCard />
+                      <ul
+                        className="c-buttons"
+                        data-edit="links"
+                        data-color="text"
+                        data-glow="true"
+                        data-words="true"
+                      >
+                        {SOCIAL_LINKS.map((link) => (
+                          <li
+                            key={link.label}
+                            style={{ '--brand': link.brand } as CSSProperties}
+                          >
+                            <a
+                              className="hv"
+                              title={link.label}
+                              href={link.href}
+                              target="_blank"
+                              rel="me noopener noreferrer"
+                              data-track="link_click"
+                              data-target={link.label}
+                            >
+                              {link.icon === 'discord' ? <DiscordIcon /> : <GitHubIcon />}
+                              <span>{link.label}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="c-foot">
+                        <p className="s-views" data-views="true">
+                          <EyeIcon />
+                          {PROFILE.initialViews}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              <section
+                className="c-card c-k-about rv"
+                data-edit="section:00000000-0000-4000-8000-000000000020"
+              >
+                <div className="c-slab">
+                  <div className="c-inside">
+                    <h2>{ABOUT_ME.heading}</h2>
+                    <div className="s-prose">
+                      {ABOUT_ME.paragraphs.map((text, idx) => (
+                        <p key={idx}>{text}</p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section
+                className="c-card c-k-list rv"
+                data-edit="section:00000000-0000-4000-8000-000000000021"
+              >
+                <div className="c-slab">
+                  <div className="c-inside">
+                    <h2>What I do</h2>
+                    <dl className="s-list">
+                      {SKILLS.map((skill) => (
+                        <div key={skill.label}>
+                          <dt>{skill.label}</dt>
+                          <dd>{skill.detail || ''}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <AudioPlayer beatRef={beatRef} siteRef={siteRef} />
+        </div>
+      </main>
+
+      <footer className="site-footer">
+        <a href={PROFILE.footerUrl} target="_blank" rel="noopener noreferrer">
+          Made By Lucifer Matrix
+        </a>
+        <a href={PROFILE.reportUrl} target="_blank" rel="nofollow noopener noreferrer">
+          Report
+        </a>
+      </footer>
+    </>
+  )
+}
