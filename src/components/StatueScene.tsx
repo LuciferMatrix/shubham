@@ -78,15 +78,21 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: 'high-performance',
+      stencil: false,
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    const updatePixelRatio = () => {
+      const w = container.clientWidth || window.innerWidth
+      // Cap DPR on large landscape monitors so GPU fill-rate stays locked at 60-120fps
+      const cap = w > 1200 ? 1.25 : 1.5
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap))
+    }
+    updatePixelRatio()
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.15
-    renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.toneMappingExposure = 1.16
+    renderer.shadowMap.enabled = false
 
     const scene = new THREE.Scene()
     scene.fog = new THREE.FogExp2(0x140203, 0.145)
@@ -98,6 +104,7 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       const height = container.clientHeight || window.innerHeight
       camera.aspect = width / Math.max(height, 1)
       camera.updateProjectionMatrix()
+      updatePixelRatio()
       renderer.setSize(width, height, false)
     }
     resize()
@@ -124,87 +131,78 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     bgTex.colorSpace = THREE.SRGBColorSpace
     scene.background = bgTex
 
-    // Sculptural crimson lighting rig matching the moody studio render
-    const hemiLight = new THREE.HemisphereLight(0xffb5b8, 0x260204, 0.55)
+    // Optimized 4-light sculptural crimson rig (3x cheaper per-pixel shader cost on PC)
+    const hemiLight = new THREE.HemisphereLight(0xffb5b8, 0x260204, 0.72)
     scene.add(hemiLight)
 
-    // Strong front-left key spotlight casting soft floor shadow to the back-right
-    const keyLight = new THREE.SpotLight(0xffd6d2, 24, 18, Math.PI / 4.2, 0.72, 1.35)
-    keyLight.position.set(-2.1, 4.1, 3.2)
-    keyLight.target.position.set(0, 0.9, 0)
-    keyLight.castShadow = true
-    keyLight.shadow.mapSize.set(1024, 1024)
-    keyLight.shadow.bias = -0.0006
-    keyLight.shadow.radius = 4
-    keyLight.shadow.camera.near = 1
-    keyLight.shadow.camera.far = 12
+    // Strong front-left key light
+    const keyLight = new THREE.DirectionalLight(0xffd6d2, 2.75)
+    keyLight.position.set(-2.2, 3.8, 3.0)
     scene.add(keyLight)
-    scene.add(keyLight.target)
 
-    // Saturated crimson side fill
-    const crimsonFill = new THREE.DirectionalLight(0xe8141f, 2.2)
-    crimsonFill.position.set(2.8, 1.8, 1.4)
-    scene.add(crimsonFill)
+    // Saturated crimson side-back rim light (sculpts crown, veil, chains & 360° back view)
+    const rimLight = new THREE.DirectionalLight(0xff2c38, 2.35)
+    rimLight.position.set(2.4, 2.4, -3.2)
+    scene.add(rimLight)
 
-    // Crisp rim light outlining crown, veil, shoulders, book, and chains
-    const rimLightLeft = new THREE.SpotLight(0xff4a54, 18, 14, Math.PI / 3.5, 0.85, 1.2)
-    rimLightLeft.position.set(-2.4, 2.6, -2.5)
-    rimLightLeft.target.position.set(0, 1.1, 0)
-    scene.add(rimLightLeft)
-    scene.add(rimLightLeft.target)
-
-    const rimLightRight = new THREE.PointLight(0xff7870, 12, 12, 1.4)
-    rimLightRight.position.set(2.0, 2.2, -2.2)
-    scene.add(rimLightRight)
-
-    // Back sculptural fill so 360° rear view looks just as dramatic as the front
-    const backFill = new THREE.DirectionalLight(0xff3844, 2.1)
-    backFill.position.set(0.2, 2.3, -3.6)
-    scene.add(backFill)
-
-    // Subtle soft side bounce for smooth transitions across 360° spin
-    const sideBounce = new THREE.PointLight(0xffb0a8, 4.5, 9, 1.5)
-    sideBounce.position.set(-2.5, 1.4, 0.2)
-    scene.add(sideBounce)
-
-    // Warm subtle under-glow near center torso / book
-    const coreGlow = new THREE.PointLight(0xff1e2a, 5.5, 6.5, 1.7)
-    coreGlow.position.set(0.15, 1.25, 1.35)
+    // Soft glowing fill near center torso / book
+    const coreGlow = new THREE.PointLight(0xff2430, 5.8, 7.5, 1.55)
+    coreGlow.position.set(-0.2, 1.35, 1.45)
     scene.add(coreGlow)
 
-    // Floor catching soft spotlight pool and statue shadow
+    // Floor catching soft spotlight pool (no heavy real-time shadow pass needed)
     const floorTex = createFloorGlowTexture()
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x3b070b,
-      roughness: 0.92,
-      metalness: 0.04,
+    const floorMat = new THREE.MeshBasicMaterial({
+      color: 0x5c0c12,
       map: floorTex,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.92,
+      depthWrite: false,
     })
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), floorMat)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 7.0), floorMat)
     floor.rotation.x = -Math.PI / 2
     floor.position.y = 0
-    floor.receiveShadow = true
     scene.add(floor)
 
-    // Floating crimson ember bokeh particles
-    const emberCount = 210
+    // Soft baked contact shadow ellipse directly beneath statue feet (zero GPU shadow pass cost)
+    const shadowCanvas = document.createElement('canvas')
+    shadowCanvas.width = 128
+    shadowCanvas.height = 128
+    const sctx = shadowCanvas.getContext('2d')!
+    const sg = sctx.createRadialGradient(64, 64, 4, 64, 64, 62)
+    sg.addColorStop(0, 'rgba(0, 0, 0, 0.78)')
+    sg.addColorStop(0.55, 'rgba(0, 0, 0, 0.36)')
+    sg.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    sctx.fillStyle = sg
+    sctx.fillRect(0, 0, 128, 128)
+    const contactShadowTex = new THREE.CanvasTexture(shadowCanvas)
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      depthWrite: false,
+    })
+    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), contactShadowMat)
+    contactShadow.rotation.x = -Math.PI / 2
+    contactShadow.position.set(0.08, 0.004, -0.04)
+    scene.add(contactShadow)
+
+    // Lightweight glowing crimson ember bokeh particles (low overdraw)
+    const emberCount = 85
     const emberPositions = new Float32Array(emberCount * 3)
     const emberSpeeds = new Float32Array(emberCount)
     const emberPhases = new Float32Array(emberCount)
     const emberDrifts = new Float32Array(emberCount)
     const emberSpreadX = 6.2
-    const emberSpreadZ = 4.6
+    const emberSpreadZ = 4.4
     const emberMaxY = 3.9
 
     for (let i = 0; i < emberCount; i++) {
       emberPositions[i * 3] = (Math.random() - 0.5) * emberSpreadX
       emberPositions[i * 3 + 1] = Math.random() * emberMaxY
       emberPositions[i * 3 + 2] = (Math.random() - 0.5) * emberSpreadZ - 0.35
-      emberSpeeds[i] = 0.035 + Math.random() * 0.085
+      emberSpeeds[i] = 0.035 + Math.random() * 0.08
       emberPhases[i] = Math.random() * Math.PI * 2
-      emberDrifts[i] = (Math.random() - 0.5) * 0.12
+      emberDrifts[i] = (Math.random() - 0.5) * 0.1
     }
 
     const emberGeo = new THREE.BufferGeometry()
@@ -213,9 +211,9 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const emberMat = new THREE.PointsMaterial({
       map: emberTex,
       color: 0xff5a52,
-      size: 0.095,
+      size: 0.082,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.9,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       sizeAttenuation: true,
@@ -223,14 +221,14 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const embers = new THREE.Points(emberGeo, emberMat)
     scene.add(embers)
 
-    // Secondary larger soft background embers for depth
-    const bgEmberCount = 65
+    // Secondary soft background embers for depth
+    const bgEmberCount = 28
     const bgEmberPositions = new Float32Array(bgEmberCount * 3)
     const bgEmberSpeeds = new Float32Array(bgEmberCount)
     for (let i = 0; i < bgEmberCount; i++) {
       bgEmberPositions[i * 3] = (Math.random() - 0.5) * 7.5
       bgEmberPositions[i * 3 + 1] = Math.random() * 4.2
-      bgEmberPositions[i * 3 + 2] = -0.8 - Math.random() * 2.8
+      bgEmberPositions[i * 3 + 2] = -0.8 - Math.random() * 2.6
       bgEmberSpeeds[i] = 0.018 + Math.random() * 0.04
     }
     const bgEmberGeo = new THREE.BufferGeometry()
@@ -238,9 +236,9 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const bgEmberMat = new THREE.PointsMaterial({
       map: emberTex,
       color: 0xff2b33,
-      size: 0.18,
+      size: 0.135,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.45,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       sizeAttenuation: true,
@@ -252,7 +250,7 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const statueGroup = new THREE.Group()
     scene.add(statueGroup)
 
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
+    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
     const loader = new GLTFLoader()
     let introStartTime = 0
     let smoothScroll = 0
@@ -454,6 +452,8 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       if (disposed) return
       rafId = requestAnimationFrame(animate)
 
+      if (document.hidden) return
+
       const dt = Math.min(clock.getDelta(), 0.05)
       const elapsed = clock.elapsedTime
 
@@ -582,9 +582,9 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       statueGroup.rotation.y = currentYaw + smoothPx * 0.06
 
       // Pulse crimson lights softly with beat
-      coreGlow.intensity = 5.0 + beat * 2.2 + Math.sin(elapsed * 1.1) * 0.35
-      crimsonFill.intensity = 2.0 + beat * 0.45
-      keyLight.intensity = 22.5 + beat * 3.5
+      coreGlow.intensity = 5.4 + beat * 2.0 + Math.sin(elapsed * 1.1) * 0.3
+      rimLight.intensity = 2.2 + beat * 0.35
+      keyLight.intensity = 2.65 + beat * 0.25
 
       // Drift ember particles upward
       if (!prefersReducedMotion) {
@@ -630,8 +630,6 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
         model.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
             const mesh = child as THREE.Mesh
-            mesh.castShadow = true
-            mesh.receiveShadow = true
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
             mats.forEach((mat) => {
               if (mat instanceof THREE.MeshStandardMaterial) {
@@ -669,10 +667,6 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
 
         statueGroup.add(model)
         statueHeight = targetHeight
-
-        // Update light targets to center on normalized statue
-        keyLight.target.position.set(0, statueHeight * 0.45, 0)
-        rimLightLeft.target.position.set(0, statueHeight * 0.52, 0)
 
         // Pre-compile shaders before fade-in so the first frame has zero stutter
         renderer.compile(scene, camera)
@@ -717,6 +711,9 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       emberTex.dispose()
       floorTex.dispose()
       floorMat.dispose()
+      contactShadowTex.dispose()
+      contactShadowMat.dispose()
+      contactShadow.geometry.dispose()
       bgTex.dispose()
       floor.geometry.dispose()
       renderer.dispose()

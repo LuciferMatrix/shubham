@@ -80,13 +80,14 @@ export function AudioPlayer({ beatRef, siteRef }: AudioPlayerProps) {
     }
   }, [])
 
-  // Beat analysis loop updating --beat CSS custom property on .site
+  // Beat analysis loop updating beatRef (skip DOM --beat style recalcs to keep PC landscape 60-120fps)
   useEffect(() => {
     let rafId = 0
     const data = new Uint8Array(64)
 
     const tick = (time: number) => {
       rafId = requestAnimationFrame(tick)
+      if (document.hidden) return
       const audio = audioRef.current
       const analyser = analyserRef.current
       let beat = 0
@@ -100,15 +101,10 @@ export function AudioPlayer({ beatRef, siteRef }: AudioPlayerProps) {
         bass /= 8 * 255
         beat = Math.max(0, Math.min(1, Math.pow(bass, 1.45) * 1.45))
       } else {
-        // Gentle idle breathing pulse when paused/muted matching live site behavior
         beat = 0.012 + Math.sin(time * 0.0018) * 0.012
       }
 
-      const smoothed = beatRef.current * 0.82 + beat * 0.18
-      beatRef.current = smoothed
-      if (siteRef.current) {
-        siteRef.current.style.setProperty('--beat', (1 - smoothed * 0.025).toFixed(3))
-      }
+      beatRef.current = beatRef.current * 0.82 + beat * 0.18
     }
 
     rafId = requestAnimationFrame(tick)

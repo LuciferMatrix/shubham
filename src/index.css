@@ -194,6 +194,12 @@ body {
   opacity: 1;
 }
 
+.s-statue[data-ready] > img,
+.s-statue[data-ready]::after {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .t-poster .s-back-in::before,
 .t-poster .s-back-in::after {
   content: '';
@@ -226,10 +232,10 @@ body {
   z-index: 40;
   width: min(310px, 100% - 32px);
   color: var(--text);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border-radius: 16px;
   padding: 10px;
   font-size: 14px;
@@ -500,10 +506,8 @@ body {
   border-top: 0;
   border-radius: 14px;
   padding: 10px 12px;
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  background: rgba(14, 5, 6, 0.76);
   border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
   display: grid;
   gap: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -643,10 +647,8 @@ body {
   border-radius: 99px;
   font-size: 12.5px;
   color: color-mix(in srgb, var(--text) 88%, transparent);
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  background: rgba(14, 5, 6, 0.74);
   border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 .c-custom-status img {
@@ -670,10 +672,8 @@ body {
   border-radius: 99px;
   font-size: 11.5px;
   color: color-mix(in srgb, var(--muted) 88%, transparent);
-  background: color-mix(in srgb, var(--bg) 52%, transparent);
+  background: rgba(12, 4, 5, 0.65);
   border: 1px solid color-mix(in srgb, var(--border) 38%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
 .c-activity-idle i {
@@ -784,9 +784,7 @@ body {
 .c-buttons li > * {
   border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   border-radius: calc(var(--cr) * 0.6);
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(18, 6, 8, 0.72);
   align-items: center;
   gap: 13px;
   min-height: 50px;
@@ -1073,6 +1071,44 @@ body {
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
   align-items: baseline;
   padding: 15px 4px;
+  position: relative;
+  transition: opacity 0.3s ease;
+}
+
+.t-poster .c-card .s-list > div::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right;
+  transform: scaleX(0);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.t-poster .c-card .s-list > div > * {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .t-poster .c-card .s-list > div:hover::after {
+    transform-origin: left;
+    transform: scaleX(1);
+  }
+
+  .t-poster .c-card .s-list > div:hover dt {
+    transform: translateX(10px);
+    color: #fff;
+  }
+
+  .t-poster .c-card .s-list > div:hover dd {
+    transform: translateX(-6px);
+    color: color-mix(in srgb, var(--accent) 85%, #fff);
+  }
+
+  .t-poster .c-card .s-list:has(> div:hover) > div:not(:hover) {
+    opacity: 0.45;
+  }
 }
 
 .t-poster .s-list dt {
@@ -1394,10 +1430,8 @@ body :is(a, button, input, .s-player, .c-discord, .c-buttons) {
   font-weight: 500;
   letter-spacing: 0.01em;
   color: color-mix(in srgb, var(--text) 78%, transparent);
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  background: rgba(12, 4, 5, 0.72);
   border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   pointer-events: none;
   opacity: 0.88;
   transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
@@ -1431,8 +1465,201 @@ body :is(a, button, input, .s-player, .c-discord, .c-buttons) {
   }
 }
 
+/* Top scroll progress hairline bar */
+.s-scroll-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 50;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.s-scroll-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #7a0911, #e8141f, #ff5f68);
+  box-shadow: 0 0 12px rgba(232, 20, 31, 0.85);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* Soft interactive crimson cursor glow aura (GPU-cheap: no full-screen mix-blend-mode) */
+.s-cursor-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle,
+    rgba(232, 20, 31, 0.11) 0%,
+    rgba(160, 12, 20, 0.04) 40%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  will-change: transform;
+  transform: translate3d(-500px, -500px, 0);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .s-cursor-aura {
+    display: none;
+  }
+}
+
+/* Static subtle crimson glow on hero heading (avoids expensive per-frame text-shadow rasterization) */
+.site.t-poster h1 {
+  text-shadow: 0 0 32px rgba(232, 20, 31, 0.25);
+}
+
+.c-badges li svg {
+  animation: badge-float 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px rgba(232, 20, 31, 0.55));
+}
+
+@keyframes badge-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Staggered hero buttons entrance */
+.t-poster[data-mode='live'] .c-buttons li {
+  animation: btn-drop 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.t-poster[data-mode='live'] .c-buttons li:nth-child(1) {
+  animation-delay: 1.15s;
+}
+
+.t-poster[data-mode='live'] .c-buttons li:nth-child(2) {
+  animation-delay: 1.3s;
+}
+
+@keyframes btn-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.95);
+  }
+}
+
+/* Active playing music pill subtle glow (static box-shadow, zero per-frame blur repaint) */
+.site .s-player[data-on='true'] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(232, 20, 31, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Gentle sway hint for 360° statue drag */
+.site .s-rotate-hint svg {
+  animation: spin-hint 4s ease-in-out infinite;
+}
+
+@keyframes spin-hint {
+  0%, 100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+/* Cross-browser IntersectionObserver reveal choreography */
+.c-stage > section h2 {
+  position: relative;
+  display: inline-block;
+}
+
+.c-stage > section h2::after {
+  content: '';
+  display: block;
+  margin-top: 10px;
+  height: 2px;
+  width: 64px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.9s 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s 0.25s ease;
+}
+
+.c-stage > section.is-in-view h2::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.c-stage > section:not(.is-in-view) :is(h2, .s-prose > p, .s-list > div) {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.c-stage > section :is(h2, .s-prose > p, .s-list > div) {
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.c-stage > section.is-in-view :is(.s-prose > p, .s-list > div):nth-child(1) {
+  transition-delay: 0.1s;
+}
+
+.c-stage > section.is-in-view :is(.s-prose > p, .s-list > div):nth-child(2) {
+  transition-delay: 0.2s;
+}
+
+.c-stage > section.is-in-view :is(.s-prose > p, .s-list > div):nth-child(3) {
+  transition-delay: 0.3s;
+}
+
+.c-stage > section.is-in-view :is(.s-prose > p, .s-list > div):nth-child(4) {
+  transition-delay: 0.4s;
+}
+
+/* Footer link animated crimson underline */
+.site-footer a {
+  position: relative;
+}
+
+.site-footer a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-footer a:hover::after {
+  transform: scaleX(1);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .site .rv {
+  .site .rv,
+  .site.t-poster h1,
+  .c-badges li svg,
+  .t-poster[data-mode='live'] .c-buttons li,
+  .site .s-player[data-on='true'],
+  .site .s-rotate-hint svg,
+  .c-live-dot,
+  .c-eq i {
     animation: none !important;
+  }
+
+  .c-stage > section:not(.is-in-view) :is(h2, .s-prose > p, .s-list > div) {
+    opacity: 1;
+    transform: none;
   }
 }

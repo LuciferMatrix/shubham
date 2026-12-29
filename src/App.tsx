@@ -56,16 +56,54 @@ export function App() {
   const siteRef = useRef<HTMLDivElement>(null)
   const pointerRef = useRef({ x: 0, y: 0 })
   const beatRef = useRef(0)
+  const auraRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
   const [hasRotated, setHasRotated] = useState(false)
   const handleStatueInteract = useCallback(() => setHasRotated(true), [])
 
-  // Track pointer position for parallax (--sx, --sy)
+  // Track scroll progress bar + section reveal observer (works in all browsers)
+  useEffect(() => {
+    const updateScrollBar = () => {
+      if (!progressRef.current) return
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const pct = Math.max(0, Math.min(1, window.scrollY / maxScroll))
+      progressRef.current.style.transform = `scaleX(${pct.toFixed(4)})`
+    }
+    updateScrollBar()
+    window.addEventListener('scroll', updateScrollBar, { passive: true })
+    window.addEventListener('resize', updateScrollBar, { passive: true })
+
+    const sections = document.querySelectorAll('.c-stage > section')
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in-view')
+          }
+        })
+      },
+      { threshold: 0.18 }
+    )
+    sections.forEach((s) => observer.observe(s))
+
+    return () => {
+      window.removeEventListener('scroll', updateScrollBar)
+      window.removeEventListener('resize', updateScrollBar)
+      observer.disconnect()
+    }
+  }, [])
+
+  // Track pointer position for parallax (--sx, --sy) and smooth cursor glow aura
   useEffect(() => {
     let rafId = 0
     let targetX = 0
     let targetY = 0
     let curX = 0
     let curY = 0
+    let auraTargetX = window.innerWidth / 2
+    let auraTargetY = window.innerHeight / 2
+    let auraX = auraTargetX
+    let auraY = auraTargetY
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
@@ -73,6 +111,8 @@ export function App() {
       const h = window.innerHeight || 1
       targetX = Math.max(-1, Math.min(1, (e.clientX / w) * 2 - 1))
       targetY = Math.max(-1, Math.min(1, (e.clientY / h) * 2 - 1))
+      auraTargetX = e.clientX
+      auraTargetY = e.clientY
       pointerRef.current.x = targetX
       pointerRef.current.y = targetY
     }
@@ -84,13 +124,29 @@ export function App() {
       pointerRef.current.y = 0
     }
 
+    let lastSx = 999
+    let lastSy = 999
+    let lastAuraX = -999
+    let lastAuraY = -999
+
     const tick = () => {
       rafId = requestAnimationFrame(tick)
-      curX += (targetX - curX) * 0.08
-      curY += (targetY - curY) * 0.08
-      if (siteRef.current) {
-        siteRef.current.style.setProperty('--sx', curX.toFixed(4))
-        siteRef.current.style.setProperty('--sy', curY.toFixed(4))
+      curX += (targetX - curX) * 0.09
+      curY += (targetY - curY) * 0.09
+      auraX += (auraTargetX - auraX) * 0.12
+      auraY += (auraTargetY - auraY) * 0.12
+
+      // Skip DOM style mutations when idle so Chromium does NOT recalc styles every frame
+      if (siteRef.current && (Math.abs(curX - lastSx) > 0.002 || Math.abs(curY - lastSy) > 0.002)) {
+        lastSx = curX
+        lastSy = curY
+        siteRef.current.style.setProperty('--sx', curX.toFixed(3))
+        siteRef.current.style.setProperty('--sy', curY.toFixed(3))
+      }
+      if (auraRef.current && (Math.abs(auraX - lastAuraX) > 0.5 || Math.abs(auraY - lastAuraY) > 0.5)) {
+        lastAuraX = auraX
+        lastAuraY = auraY
+        auraRef.current.style.transform = `translate3d(${(auraX - 180).toFixed(1)}px, ${(auraY - 180).toFixed(1)}px, 0)`
       }
     }
 
@@ -119,6 +175,10 @@ export function App() {
           data-cursor="none"
           data-case="none"
         >
+          <div className="s-scroll-track" aria-hidden="true">
+            <div ref={progressRef} className="s-scroll-bar" />
+          </div>
+          <div ref={auraRef} className="s-cursor-aura" aria-hidden="true" />
           <div className="s-back" aria-hidden="true">
             <div className="s-back-in" data-type="world" data-parallax="true">
               <StatueScene
