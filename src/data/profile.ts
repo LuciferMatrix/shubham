@@ -16,7 +16,7 @@ export const PROFILE = {
   badge: 'Early',
   discordUserId: '369593286303678465',
   discordAvatar: 'https://cdn.discordapp.com/embed/avatars/2.png',
-  audioSrc: '/samples/own/song.m4a',
+  audioSrc: `${import.meta.env.BASE_URL}samples/own/song.m4a`,
   initialViews: 69420,
   footerUrl: 'https://lucifermatrix.github.io/sam-portfolio/',
   reportUrl: 'https://discord.gg/9f7TaaAPqD',

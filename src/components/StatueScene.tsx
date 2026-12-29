@@ -604,7 +604,7 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     }
 
     loader.load(
-      '/samples/statue/statue.gltf',
+      `${import.meta.env.BASE_URL}samples/statue/statue.gltf`,
       (gltf) => {
         if (disposed) return
 
@@ -708,7 +708,7 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       data-world="statue"
       data-ready={readyState === 'loading' ? undefined : readyState}
     >
-      <img src="/samples/statue/still.webp" alt="" />
+      <img src={`${import.meta.env.BASE_URL}samples/statue/still.webp`} alt="" />
       <canvas ref={canvasRef} />
     </div>
   )
