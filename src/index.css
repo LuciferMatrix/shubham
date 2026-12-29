@@ -144,24 +144,94 @@ body {
 .site .s-back-in[data-type='world'] {
   background: linear-gradient(
     180deg,
-    #180103 0%,
-    #3b0509 45%,
-    #1d0204 82%,
-    #060101 100%
+    #260206 0%,
+    #4f050b 38%,
+    #2a0206 76%,
+    #080102 100%
   );
 }
 
+/* Deep layered blood-moon atmospheric glow behind the statue */
 .s-backdrop-glow {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse 58% 48% at 50% 45%,
-    rgba(130, 12, 20, 0.52) 0%,
-    rgba(65, 5, 10, 0.24) 55%,
-    rgba(0, 0, 0, 0) 100%
-  );
+  background:
+    radial-gradient(ellipse 46% 44% at 50% 42%, rgba(185, 12, 24, 0.58) 0%, rgba(105, 6, 14, 0.32) 45%, rgba(0, 0, 0, 0) 78%),
+    radial-gradient(ellipse 38% 36% at 14% 78%, rgba(135, 8, 18, 0.38) 0%, rgba(0, 0, 0, 0) 70%),
+    radial-gradient(ellipse 40% 38% at 88% 72%, rgba(145, 8, 18, 0.36) 0%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse 52% 28% at 50% 0%, rgba(165, 6, 18, 0.42) 0%, rgba(0, 0, 0, 0) 72%);
+}
+
+/* Subtle dark crimson mist clouds + gothic blood-edge vignette (static GPU-free layers) */
+.s-blood-mist {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 22% 28%, rgba(120, 6, 16, 0.28) 0%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(circle at 78% 24%, rgba(140, 8, 18, 0.24) 0%, rgba(0, 0, 0, 0) 40%),
+    radial-gradient(circle at 35% 65%, rgba(110, 4, 12, 0.26) 0%, rgba(0, 0, 0, 0) 46%),
+    radial-gradient(circle at 68% 58%, rgba(125, 5, 14, 0.22) 0%, rgba(0, 0, 0, 0) 44%),
+    radial-gradient(ellipse 90% 85% at 50% 50%, rgba(0, 0, 0, 0) 52%, rgba(14, 1, 3, 0.72) 100%);
+  box-shadow: inset 0 0 120px rgba(95, 4, 10, 0.48), inset 0 0 260px rgba(0, 0, 0, 0.72);
+}
+
+/* Fine dark crimson film grain & atmospheric texture (zero per-frame cost) */
+.s-blood-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0.9 0 0 0 0.15  0 0.1 0 0 0  0 0 0.12 0 0  0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Subtle gothic crimson drips along the top edge */
+.s-blood-drips {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 150px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.42;
+}
+
+.s-blood-drips i {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  border-radius: 0 0 99px 99px;
+  background: linear-gradient(180deg, rgba(168, 8, 20, 0.95) 0%, rgba(120, 4, 14, 0.65) 65%, rgba(90, 2, 10, 0) 100%);
+  transform-origin: top center;
+  animation: drip-sway 7s ease-in-out infinite;
+}
+
+.s-blood-drips i:nth-child(1) { left: 6%; height: 84px; width: 4px; animation-delay: 0s; }
+.s-blood-drips i:nth-child(2) { left: 14%; height: 48px; width: 2.5px; animation-delay: 1.2s; }
+.s-blood-drips i:nth-child(3) { left: 23%; height: 112px; width: 3.5px; animation-delay: 0.6s; }
+.s-blood-drips i:nth-child(4) { left: 32%; height: 56px; width: 3px; animation-delay: 2.1s; }
+.s-blood-drips i:nth-child(5) { left: 42%; height: 74px; width: 2.5px; animation-delay: 1.5s; }
+.s-blood-drips i:nth-child(6) { left: 58%; height: 96px; width: 3.5px; animation-delay: 0.8s; }
+.s-blood-drips i:nth-child(7) { left: 67%; height: 52px; width: 2.5px; animation-delay: 2.7s; }
+.s-blood-drips i:nth-child(8) { left: 77%; height: 118px; width: 4px; animation-delay: 0.3s; }
+.s-blood-drips i:nth-child(9) { left: 86%; height: 64px; width: 3px; animation-delay: 1.8s; }
+.s-blood-drips i:nth-child(10) { left: 94%; height: 90px; width: 3.5px; animation-delay: 2.4s; }
+
+@keyframes drip-sway {
+  0%, 100% {
+    transform: scaleY(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(1.12);
+    opacity: 1;
+  }
 }
 
 /* Giant crimson blackletter title layered physically BEHIND the 3D statue */
@@ -1759,7 +1829,8 @@ body :is(a, button, input, .s-player, .c-discord, .c-buttons) {
   .site .s-player[data-on='true'],
   .site .s-rotate-hint svg,
   .c-live-dot,
-  .c-eq i {
+  .c-eq i,
+  .s-blood-drips i {
     animation: none !important;
   }
 

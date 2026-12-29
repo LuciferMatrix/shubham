@@ -132,13 +132,13 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     coreGlow.position.set(-0.2, 1.35, 1.45)
     scene.add(coreGlow)
 
-    // Floor catching soft spotlight pool (no heavy real-time shadow pass needed)
+    // Floor catching soft ruby-crimson spotlight pool
     const floorTex = createFloorGlowTexture()
     const floorMat = new THREE.MeshBasicMaterial({
-      color: 0x5c0c12,
+      color: 0x720c14,
       map: floorTex,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       depthWrite: false,
     })
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 7.0), floorMat)
@@ -192,8 +192,8 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const emberTex = createEmberTexture()
     const emberMat = new THREE.PointsMaterial({
       map: emberTex,
-      color: 0xff5a52,
-      size: 0.082,
+      color: 0xff3b47,
+      size: 0.088,
       transparent: true,
       opacity: 0.9,
       depthWrite: false,

@@ -193,6 +193,11 @@ export function App() {
           <div className="s-back" aria-hidden="true">
             <div className="s-back-in" data-type="world" data-parallax="true">
               <div className="s-backdrop-glow" />
+              <div className="s-blood-mist" />
+              <div className="s-blood-grain" />
+              <div className="s-blood-drips">
+                <i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
+              </div>
               <div
                 ref={bgTitleRef}
                 className="s-behind-title"
