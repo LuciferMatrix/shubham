@@ -47,8 +47,8 @@ export const ABOUT_ME = {
 } as const
 
 export const SKILLS: SkillItem[] = [
-  { label: 'Reverse engineering' },
-  { label: 'ImGui development' },
-  { label: 'Windows tools', detail: 'C++ and C#' },
-  { label: 'Websites', detail: 'TypeScript' },
+  { label: 'Backchodi' },
+  { label: 'Irritating Humans' },
+  { label: 'Fuck Randoms' },
+  { label: 'HeHeHe' },
 ]
