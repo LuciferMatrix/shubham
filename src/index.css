@@ -895,87 +895,32 @@ body {
   overflow: hidden;
 }
 
-/* Top-right social link buttons — Forged Obsidian Gothic plates */
+/* Top-right social link buttons — original grej.lol style */
 .c-buttons {
   --link: var(--text);
-  gap: 10px;
+  gap: 8px;
   display: grid;
   margin-top: calc(var(--u) * 0.9) !important;
 }
 
 .c-buttons li > * {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: 3px;
-  min-height: 46px;
-  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: calc(var(--cr) * 0.6);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   align-items: center;
-  gap: 11px;
-  font-size: 13.5px;
+  gap: 13px;
+  min-height: 50px;
+  padding: 0 17px;
   font-weight: 500;
-  letter-spacing: 0.04em;
   display: flex;
-  color: rgba(246, 238, 238, 0.92);
-  background: linear-gradient(180deg, rgba(20, 6, 8, 0.86) 0%, rgba(8, 2, 3, 0.92) 100%);
-  border: 1px solid rgba(232, 20, 31, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(232, 20, 31, 0.14),
-    inset 0 -12px 24px rgba(0, 0, 0, 0.55),
-    0 8px 22px rgba(0, 0, 0, 0.52);
-  transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Sharp gothic corner bracket highlights */
-.c-buttons li > *::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    linear-gradient(var(--accent), var(--accent)) top left / 8px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) top left / 1px 8px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom right / 8px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) bottom right / 1px 8px no-repeat;
-  opacity: 0.72;
-  transition: opacity 0.3s ease, background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Razor crimson bottom energy line expanding from center on hover */
-.c-buttons li > *::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent), #ff5c66, var(--accent), transparent);
-  transform: scaleX(0);
-  transform-origin: center;
-  pointer-events: none;
-  z-index: 1;
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.c-buttons li > * > * {
-  position: relative;
-  z-index: 1;
-}
-
-.c-buttons li > *:active {
-  transform: scale(0.96);
+  transition: background 0.3s, border-color 0.3s;
 }
 
 .c-buttons svg {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
+  width: 20px;
+  height: 20px;
+  color: var(--link);
+  transition: transform 0.25s;
 }
 
 [data-glow] svg {
@@ -1316,29 +1261,12 @@ body {
   }
 
   .t-poster .c-buttons a:hover {
-    background: linear-gradient(180deg, rgba(62, 10, 14, 0.92) 0%, rgba(22, 4, 6, 0.96) 100%);
-    border-color: rgba(232, 20, 31, 0.85);
-    color: #fff;
-    transform: translateY(-2px);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 90, 100, 0.32),
-      inset 0 -10px 22px rgba(232, 20, 31, 0.22),
-      0 10px 28px rgba(0, 0, 0, 0.58),
-      0 0 22px rgba(232, 20, 31, 0.32);
-  }
-
-  .t-poster .c-buttons a:hover::before {
-    opacity: 1;
-    background-size: 16px 1px, 1px 16px, 16px 1px, 1px 16px;
-  }
-
-  .t-poster .c-buttons a:hover::after {
-    transform: scaleX(1);
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    border-color: var(--accent);
   }
 
   .t-poster .c-buttons a:hover svg {
-    color: #ff4a54;
-    transform: scale(1.1);
+    transform: scale(1.12);
   }
 }
 
