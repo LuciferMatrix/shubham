@@ -12,7 +12,7 @@ export interface SkillItem {
 
 export const PROFILE = {
   name: 'Shubham',
-  bio: 'Philosophy w code <3',
+  bio: 'In the end, it was never about who loved more\n- it was always about who pretended better ♪',
   badge: 'Early',
   discordUserId: '369593286303678465',
   discordAvatar: 'https://cdn.discordapp.com/embed/avatars/2.png',
