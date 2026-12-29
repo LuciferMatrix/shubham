@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from 'react'
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { AudioPlayer } from './components/AudioPlayer'
 import { DiscordCard } from './components/DiscordCard'
 import {
@@ -56,6 +56,8 @@ export function App() {
   const siteRef = useRef<HTMLDivElement>(null)
   const pointerRef = useRef({ x: 0, y: 0 })
   const beatRef = useRef(0)
+  const [hasRotated, setHasRotated] = useState(false)
+  const handleStatueInteract = useCallback(() => setHasRotated(true), [])
 
   // Track pointer position for parallax (--sx, --sy)
   useEffect(() => {
@@ -119,7 +121,11 @@ export function App() {
         >
           <div className="s-back" aria-hidden="true">
             <div className="s-back-in" data-type="world" data-parallax="true">
-              <StatueScene beatRef={beatRef} pointerRef={pointerRef} />
+              <StatueScene
+                beatRef={beatRef}
+                pointerRef={pointerRef}
+                onInteract={handleStatueInteract}
+              />
             </div>
           </div>
 
@@ -219,6 +225,19 @@ export function App() {
           </div>
 
           <AudioPlayer beatRef={beatRef} siteRef={siteRef} />
+          <div
+            className="s-rotate-hint"
+            data-hidden={hasRotated ? 'true' : undefined}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-7.8-4.5" />
+              <path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 7.8 4.5" />
+              <path d="m17 7.5 3 0 0-3" />
+              <path d="m7 16.5-3 0 0 3" />
+            </svg>
+            <span>Drag to rotate 360°</span>
+          </div>
         </div>
       </main>
 

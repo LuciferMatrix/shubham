@@ -6,6 +6,7 @@ interface StatueSceneProps {
   beatRef: React.MutableRefObject<number>
   pointerRef: React.MutableRefObject<{ x: number; y: number }>
   onReady?: () => void
+  onInteract?: () => void
 }
 
 function createEmberTexture(): THREE.CanvasTexture {
@@ -57,9 +58,11 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t
 }
 
-export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) {
+export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: StatueSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const onInteractRef = useRef(onInteract)
+  onInteractRef.current = onInteract
   const [readyState, setReadyState] = useState<'loading' | 'intro' | 'plain'>('loading')
 
   useEffect(() => {
@@ -150,9 +153,19 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
     scene.add(rimLightLeft)
     scene.add(rimLightLeft.target)
 
-    const rimLightRight = new THREE.PointLight(0xff7870, 9, 10, 1.5)
+    const rimLightRight = new THREE.PointLight(0xff7870, 12, 12, 1.4)
     rimLightRight.position.set(2.0, 2.2, -2.2)
     scene.add(rimLightRight)
+
+    // Back sculptural fill so 360° rear view looks just as dramatic as the front
+    const backFill = new THREE.DirectionalLight(0xff3844, 2.1)
+    backFill.position.set(0.2, 2.3, -3.6)
+    scene.add(backFill)
+
+    // Subtle soft side bounce for smooth transitions across 360° spin
+    const sideBounce = new THREE.PointLight(0xffb0a8, 4.5, 9, 1.5)
+    sideBounce.position.set(-2.5, 1.4, 0.2)
+    scene.add(sideBounce)
 
     // Warm subtle under-glow near center torso / book
     const coreGlow = new THREE.PointLight(0xff1e2a, 5.5, 6.5, 1.7)
@@ -246,6 +259,182 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
     let scrollVelocity = 0
     let smoothPx = 0
     let smoothPy = 0
+
+    // Interactive 360° rotation + inertia + pinch zoom state
+    let targetYaw = 0
+    let currentYaw = 0
+    let yawVelocity = 0
+    let targetPitch = 0
+    let currentPitch = 0
+    let targetZoom = 1
+    let currentZoom = 1
+
+    const isInteractiveTarget = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return false
+      return Boolean(
+        target.closest('a, button, input, textarea, select, label, .s-player, .c-discord, .c-buttons')
+      )
+    }
+
+    let isDraggingMouse = false
+    let activePointerId: number | null = null
+    let lastClientX = 0
+    let lastClientY = 0
+    let lastMoveTime = 0
+    let interacted = false
+
+    const markInteracted = () => {
+      if (!interacted) {
+        interacted = true
+        onInteractRef.current?.()
+      }
+    }
+
+    // Mouse / stylus drag handlers
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return // handled by dedicated touch listeners for smart scroll lock
+      if (e.button !== 0 || isInteractiveTarget(e.target)) return
+      isDraggingMouse = true
+      activePointerId = e.pointerId
+      lastClientX = e.clientX
+      lastClientY = e.clientY
+      lastMoveTime = performance.now()
+      yawVelocity = 0
+      document.body.classList.add('is-rotating-statue')
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDraggingMouse || e.pointerId !== activePointerId) return
+      const now = performance.now()
+      const dtMs = Math.max(8, now - lastMoveTime)
+      const dx = e.clientX - lastClientX
+      const dy = e.clientY - lastClientY
+      lastClientX = e.clientX
+      lastClientY = e.clientY
+      lastMoveTime = now
+
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) markInteracted()
+
+      const sensitivity = 0.0085
+      targetYaw += dx * sensitivity
+      targetPitch = Math.max(-0.24, Math.min(0.62, targetPitch + dy * 0.0042))
+      // Track angular velocity for silky inertia coast on release
+      yawVelocity = (dx * sensitivity) / (dtMs / 16.67)
+    }
+
+    const endMouseDrag = () => {
+      if (!isDraggingMouse) return
+      isDraggingMouse = false
+      activePointerId = null
+      document.body.classList.remove('is-rotating-statue')
+    }
+
+    // Double click anywhere on background resets statue smoothly to front hero pose
+    const onDoubleClick = (e: MouseEvent) => {
+      if (isInteractiveTarget(e.target)) return
+      targetYaw = 0
+      targetPitch = 0
+      targetZoom = 1
+      yawVelocity = 0
+    }
+
+    // Dedicated touch handlers: horizontal swipe spins statue 360°, vertical swipe scrolls page, pinch zooms
+    let touchMode: 'none' | 'pending' | 'rotate' | 'scroll' | 'pinch' = 'none'
+    let touchStartX = 0
+    let touchStartY = 0
+    let lastTouchX = 0
+    let lastTouchY = 0
+    let lastTouchTime = 0
+    let pinchStartDist = 0
+    let pinchStartZoom = 1
+
+    const getTouchDist = (t1: Touch, t2: Touch) =>
+      Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        touchMode = 'pinch'
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1])
+        pinchStartZoom = targetZoom
+        yawVelocity = 0
+        markInteracted()
+        return
+      }
+      if (e.touches.length !== 1 || isInteractiveTarget(e.target)) {
+        touchMode = 'none'
+        return
+      }
+      touchMode = 'pending'
+      touchStartX = lastTouchX = e.touches[0].clientX
+      touchStartY = lastTouchY = e.touches[0].clientY
+      lastTouchTime = performance.now()
+      yawVelocity = 0
+    }
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchMode === 'pinch' && e.touches.length === 2) {
+        e.preventDefault()
+        const dist = getTouchDist(e.touches[0], e.touches[1])
+        if (pinchStartDist > 0) {
+          targetZoom = Math.max(0.62, Math.min(1.45, pinchStartZoom * (pinchStartDist / dist)))
+        }
+        return
+      }
+
+      if (e.touches.length !== 1 || touchMode === 'none' || touchMode === 'scroll') return
+
+      const tx = e.touches[0].clientX
+      const ty = e.touches[0].clientY
+
+      if (touchMode === 'pending') {
+        const totalDx = Math.abs(tx - touchStartX)
+        const totalDy = Math.abs(ty - touchStartY)
+        if (totalDx < 6 && totalDy < 6) return
+        if (totalDx > totalDy * 0.85) {
+          touchMode = 'rotate'
+          markInteracted()
+        } else {
+          touchMode = 'scroll'
+          return
+        }
+      }
+
+      if (touchMode === 'rotate') {
+        e.preventDefault()
+        const now = performance.now()
+        const dtMs = Math.max(8, now - lastTouchTime)
+        const dx = tx - lastTouchX
+        const dy = ty - lastTouchY
+        lastTouchX = tx
+        lastTouchY = ty
+        lastTouchTime = now
+
+        const sensitivity = 0.0115
+        targetYaw += dx * sensitivity
+        targetPitch = Math.max(-0.22, Math.min(0.58, targetPitch + dy * 0.0038))
+        yawVelocity = (dx * sensitivity) / (dtMs / 16.67)
+      }
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        touchMode = 'none'
+      } else if (e.touches.length === 1 && touchMode === 'pinch') {
+        touchMode = 'none'
+      }
+    }
+
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', endMouseDrag)
+    window.addEventListener('pointercancel', endMouseDrag)
+    window.addEventListener('blur', endMouseDrag)
+    window.addEventListener('dblclick', onDoubleClick)
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true })
+
     const clock = new THREE.Clock()
 
     // Initialize scroll progress immediately
@@ -286,6 +475,22 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
       smoothPx = lerp(smoothPx, pointerRef.current.x, pAlpha)
       smoothPy = lerp(smoothPy, pointerRef.current.y, pAlpha)
 
+      // Apply inertia coast when not actively dragging
+      if (!isDraggingMouse && touchMode !== 'rotate') {
+        if (Math.abs(yawVelocity) > 0.0001) {
+          targetYaw += yawVelocity * (dt * 60)
+          yawVelocity *= Math.pow(0.92, dt * 60)
+        } else {
+          yawVelocity = 0
+        }
+      }
+
+      // Smoothly damp 360° yaw, pitch, and pinch zoom
+      const rotAlpha = 1 - Math.exp(-dt * 9.5)
+      currentYaw = lerp(currentYaw, targetYaw, rotAlpha)
+      currentPitch = lerp(currentPitch, targetPitch, rotAlpha)
+      currentZoom = lerp(currentZoom, targetZoom, rotAlpha)
+
       const beat = beatRef.current
       const width = container.clientWidth || window.innerWidth
       const isMobile = width <= 720
@@ -306,7 +511,7 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
         const midZ = statueHeight * 1.65
         const lowZ = statueHeight * 1.32
 
-        const z = lerp(lerp(heroZ, midZ, s1), lowZ, s2)
+        const z = lerp(lerp(heroZ, midZ, s1), lowZ, s2) * currentZoom
         const targetY = lerp(
           lerp(statueHeight * 0.45, statueHeight * 0.56, s1),
           statueHeight * 0.48,
@@ -320,7 +525,7 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
 
         desiredCamPos.set(
           smoothPx * 0.14,
-          camY + (1 - introEase) * 0.35 - smoothPy * 0.08,
+          camY + (1 - introEase) * 0.35 - smoothPy * 0.08 + currentPitch * 1.35,
           z + (1 - introEase) * 1.15
         )
         desiredLookAt.set(0, targetY, 0)
@@ -349,11 +554,11 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
           statueHeight * 0.46,
           s2
         )
-        const camZ = lerp(lerp(heroZ, projZ, s1), listZ, s2)
+        const camZ = lerp(lerp(heroZ, projZ, s1), listZ, s2) * currentZoom
 
         desiredCamPos.set(
           camX + smoothPx * 0.22 + (1 - introEase) * 0.12,
-          camY - smoothPy * 0.11 + (1 - introEase) * 0.42,
+          camY - smoothPy * 0.11 + (1 - introEase) * 0.42 + currentPitch * 1.35,
           camZ + (1 - introEase) * 1.35
         )
         desiredLookAt.set(
@@ -373,8 +578,8 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
       camera.position.copy(currentCamPos)
       camera.lookAt(currentLookAt)
 
-      // Subtle statue turn tracking cursor slightly
-      statueGroup.rotation.y = smoothPx * 0.06
+      // Full 360° interactive rotation + subtle cursor tracking
+      statueGroup.rotation.y = currentYaw + smoothPx * 0.06
 
       // Pulse crimson lights softly with beat
       coreGlow.intensity = 5.0 + beat * 2.2 + Math.sin(elapsed * 1.1) * 0.35
@@ -494,6 +699,17 @@ export function StatueScene({ beatRef, pointerRef, onReady }: StatueSceneProps) 
       disposed = true
       cancelAnimationFrame(rafId)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', endMouseDrag)
+      window.removeEventListener('pointercancel', endMouseDrag)
+      window.removeEventListener('blur', endMouseDrag)
+      window.removeEventListener('dblclick', onDoubleClick)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
+      document.body.classList.remove('is-rotating-statue')
       emberGeo.dispose()
       emberMat.dispose()
       bgEmberGeo.dispose()
