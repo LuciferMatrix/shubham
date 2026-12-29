@@ -322,7 +322,7 @@ export function App() {
 
       <footer className="site-footer">
         <a href={PROFILE.footerUrl} target="_blank" rel="noopener noreferrer">
-          Made By Lucifer Matrix
+          Made By SamXRizz ✞
         </a>
         <a href={PROFILE.reportUrl} target="_blank" rel="nofollow noopener noreferrer">
           Report
