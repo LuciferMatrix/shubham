@@ -78,10 +78,11 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: 'high-performance',
       stencil: false,
     })
+    renderer.setClearColor(0x000000, 0)
     const updatePixelRatio = () => {
       const w = container.clientWidth || window.innerWidth
       // Cap DPR on large landscape monitors so GPU fill-rate stays locked at 60-120fps
@@ -109,27 +110,8 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
     }
     resize()
 
-    // Soft atmospheric backdrop dome behind the statue
-    const backdropCanvas = document.createElement('canvas')
-    backdropCanvas.width = 512
-    backdropCanvas.height = 512
-    const bctx = backdropCanvas.getContext('2d')!
-    const bgGrad = bctx.createLinearGradient(0, 0, 0, 512)
-    bgGrad.addColorStop(0, '#180103')
-    bgGrad.addColorStop(0.45, '#3b0509')
-    bgGrad.addColorStop(0.82, '#1d0204')
-    bgGrad.addColorStop(1, '#060101')
-    bctx.fillStyle = bgGrad
-    bctx.fillRect(0, 0, 512, 512)
-    const radial = bctx.createRadialGradient(256, 230, 10, 256, 230, 240)
-    radial.addColorStop(0, 'rgba(130, 12, 20, 0.55)')
-    radial.addColorStop(0.55, 'rgba(65, 5, 10, 0.25)')
-    radial.addColorStop(1, 'rgba(0, 0, 0, 0)')
-    bctx.fillStyle = radial
-    bctx.fillRect(0, 0, 512, 512)
-    const bgTex = new THREE.CanvasTexture(backdropCanvas)
-    bgTex.colorSpace = THREE.SRGBColorSpace
-    scene.background = bgTex
+    // Transparent canvas so the giant crimson "Shubham" title sits physically BEHIND the 3D statue
+    scene.background = null
 
     // Optimized 4-light sculptural crimson rig (3x cheaper per-pixel shader cost on PC)
     const hemiLight = new THREE.HemisphereLight(0xffb5b8, 0x260204, 0.72)
@@ -714,7 +696,6 @@ export function StatueScene({ beatRef, pointerRef, onReady, onInteract }: Statue
       contactShadowTex.dispose()
       contactShadowMat.dispose()
       contactShadow.geometry.dispose()
-      bgTex.dispose()
       floor.geometry.dispose()
       renderer.dispose()
     }

@@ -13,8 +13,8 @@ export function AudioPlayer({ beatRef, siteRef }: AudioPlayerProps) {
   const analyserRef = useRef<AnalyserNode | null>(null)
   const sourceConnectedRef = useRef(false)
   const [playing, setPlaying] = useState(true)
-  const [volume, setVolume] = useState(0.4)
-  const volumeRef = useRef(0.4)
+  const [volume, setVolume] = useState(1)
+  const volumeRef = useRef(1)
 
   const connectAnalyser = () => {
     const audio = audioRef.current
@@ -69,14 +69,20 @@ export function AudioPlayer({ beatRef, siteRef }: AudioPlayerProps) {
       }
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
+      window.removeEventListener('touchstart', unlock)
+      window.removeEventListener('click', unlock)
     }
 
     window.addEventListener('pointerdown', unlock, { passive: true, once: true })
     window.addEventListener('keydown', unlock, { passive: true, once: true })
+    window.addEventListener('touchstart', unlock, { passive: true, once: true })
+    window.addEventListener('click', unlock, { passive: true, once: true })
 
     return () => {
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
+      window.removeEventListener('touchstart', unlock)
+      window.removeEventListener('click', unlock)
     }
   }, [])
 
@@ -120,9 +126,9 @@ export function AudioPlayer({ beatRef, siteRef }: AudioPlayerProps) {
         audioCtxRef.current.resume().catch(() => {})
       }
       if (audio.volume === 0) {
-        audio.volume = 0.4
-        setVolume(0.4)
-        volumeRef.current = 0.4
+        audio.volume = 1
+        setVolume(1)
+        volumeRef.current = 1
       }
       audio
         .play()

@@ -58,16 +58,27 @@ export function App() {
   const beatRef = useRef(0)
   const auraRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
+  const bgTitleRef = useRef<HTMLDivElement>(null)
   const [hasRotated, setHasRotated] = useState(false)
   const handleStatueInteract = useCallback(() => setHasRotated(true), [])
 
-  // Track scroll progress bar + section reveal observer (works in all browsers)
+  // Track scroll progress bar + background title parallax fade + section reveal observer
   useEffect(() => {
     const updateScrollBar = () => {
-      if (!progressRef.current) return
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const vh = window.innerHeight || 1
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh)
       const pct = Math.max(0, Math.min(1, window.scrollY / maxScroll))
-      progressRef.current.style.transform = `scaleX(${pct.toFixed(4)})`
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${pct.toFixed(4)})`
+      }
+      if (bgTitleRef.current) {
+        const heroExit = Math.max(0, Math.min(1, window.scrollY / (vh * 0.85)))
+        const y = heroExit * vh * 0.28
+        const s = 1 + heroExit * 0.24
+        const o = Math.max(0, 1 - heroExit * 1.25)
+        bgTitleRef.current.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${s.toFixed(3)})`
+        bgTitleRef.current.style.opacity = o.toFixed(3)
+      }
     }
     updateScrollBar()
     window.addEventListener('scroll', updateScrollBar, { passive: true })
@@ -181,6 +192,14 @@ export function App() {
           <div ref={auraRef} className="s-cursor-aura" aria-hidden="true" />
           <div className="s-back" aria-hidden="true">
             <div className="s-back-in" data-type="world" data-parallax="true">
+              <div className="s-backdrop-glow" />
+              <div
+                ref={bgTitleRef}
+                className="s-behind-title"
+                style={{ '--len': PROFILE.name.length } as CSSProperties}
+              >
+                <span className="s-behind-text">{PROFILE.name}</span>
+              </div>
               <StatueScene
                 beatRef={beatRef}
                 pointerRef={pointerRef}
@@ -200,7 +219,7 @@ export function App() {
                   <div className="c-inside">
                     <div className="c-who">
                       <div className="c-name">
-                        <h1>{PROFILE.name}</h1>
+                        <h1 className="s-sr">{PROFILE.name}</h1>
                         <ul className="c-badges" aria-label="Badges">
                           <li data-tip={PROFILE.badge}>
                             <EarlyBadgeIcon />
