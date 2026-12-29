@@ -895,37 +895,94 @@ body {
   overflow: hidden;
 }
 
-/* Top-right social link buttons */
+/* Top-right social link buttons — Liquid Glass UI pills */
 .c-buttons {
   --link: var(--text);
-  gap: 8px;
+  gap: 10px;
   display: grid;
   margin-top: calc(var(--u) * 0.9) !important;
 }
 
 .c-buttons li > * {
-  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  border-radius: calc(var(--cr) * 0.6);
-  background: rgba(18, 6, 8, 0.72);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px;
+  min-height: 48px;
+  padding: 0 20px;
   align-items: center;
-  gap: 13px;
-  min-height: 50px;
-  padding: 0 17px;
+  gap: 11px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   display: flex;
+  color: rgba(255, 248, 248, 0.96);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(232, 20, 31, 0.12) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -8px 18px rgba(232, 20, 31, 0.14),
+    0 10px 26px rgba(0, 0, 0, 0.36),
+    0 0 1px rgba(255, 255, 255, 0.35);
   transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Curved liquid glass specular highlight */
+.c-buttons li > *::before {
+  content: '';
+  position: absolute;
+  inset: 1px 2px 52%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Moving glass light sheen sweep on hover */
+.c-buttons li > *::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-22deg) translateX(0);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.c-buttons li > * > * {
+  position: relative;
+  z-index: 1;
+}
+
 .c-buttons li > *:active {
-  transform: scale(0.96);
+  transform: scale(0.955);
 }
 
 .c-buttons svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   color: var(--link);
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1268,10 +1325,23 @@ body {
   }
 
   .t-poster .c-buttons a:hover {
-    background: color-mix(in srgb, var(--accent) 32%, transparent);
-    border-color: var(--accent);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 26%, transparent);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 90, 100, 0.14) 45%,
+      rgba(232, 20, 31, 0.28) 100%
+    );
+    border-color: rgba(255, 210, 214, 0.58);
+    transform: translateY(-2px) scale(1.02);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.62),
+      inset 0 -10px 20px rgba(232, 20, 31, 0.26),
+      0 14px 32px rgba(0, 0, 0, 0.45),
+      0 0 26px rgba(232, 20, 31, 0.38);
+  }
+
+  .t-poster .c-buttons a:hover::after {
+    transform: skewX(-22deg) translateX(480%);
   }
 
   .t-poster .c-buttons a:hover svg {
