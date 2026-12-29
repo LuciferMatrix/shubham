@@ -239,17 +239,45 @@ export function DiscordCard() {
     let ws: WebSocket | null = null
     let heartbeatTimer: number | undefined
     let reconnectTimer: number | undefined
+    let pollTimer: number | undefined
+    let retryTimer: number | undefined
+    let isFetching = false
 
-    const fetchInitial = async () => {
+    const applyLanyard = (payload: unknown) => {
+      if (!active || !payload || typeof payload !== 'object') return
+      const data = payload as LanyardData
+      if (data.discord_user || data.discord_status) {
+        setPresence(parseLanyardData(data))
+      }
+    }
+
+    const fetchPresence = async (retryOnFail = false) => {
+      if (!active || isFetching) return
+      isFetching = true
       try {
-        const res = await fetch(`https://api.lanyard.rest/v1/users/${userId}`)
-        if (!res.ok) return
+        // Cache-bust so browsers/CDNs never serve a stale offline/empty snapshot
+        const res = await fetch(
+          `https://api.lanyard.rest/v1/users/${userId}?_=${Date.now()}`,
+          { cache: 'no-store' }
+        )
+        if (!res.ok) {
+          if (retryOnFail && active) {
+            window.clearTimeout(retryTimer)
+            retryTimer = window.setTimeout(() => fetchPresence(false), 3000)
+          }
+          return
+        }
         const json = await res.json()
-        if (active && json?.success && json?.data) {
-          setPresence(parseLanyardData(json.data as LanyardData))
+        if (json?.success && json?.data) {
+          applyLanyard(json.data)
         }
       } catch {
-        // Keep graceful offline fallback
+        if (retryOnFail && active) {
+          window.clearTimeout(retryTimer)
+          retryTimer = window.setTimeout(() => fetchPresence(false), 3000)
+        }
+      } finally {
+        isFetching = false
       }
     }
 
@@ -278,10 +306,9 @@ export function DiscordCard() {
             (msg.t === 'INIT_STATE' || msg.t === 'PRESENCE_UPDATE') &&
             msg.d
           ) {
-            const payload = msg.t === 'INIT_STATE' ? (msg.d[userId] ?? msg.d) : msg.d
-            if (payload && (payload.discord_user || payload.discord_status)) {
-              setPresence(parseLanyardData(payload as LanyardData))
-            }
+            const payload =
+              msg.t === 'INIT_STATE' && msg.d[userId] ? msg.d[userId] : msg.d
+            applyLanyard(payload)
           }
         } catch {
           // Ignore malformed payloads
@@ -291,7 +318,10 @@ export function DiscordCard() {
       ws.onclose = () => {
         window.clearInterval(heartbeatTimer)
         if (active) {
-          reconnectTimer = window.setTimeout(connectWs, 5000)
+          reconnectTimer = window.setTimeout(() => {
+            fetchPresence(false)
+            connectWs()
+          }, 4000)
         }
       }
 
@@ -300,13 +330,34 @@ export function DiscordCard() {
       }
     }
 
-    fetchInitial()
+    const onVisibilityOrOnline = () => {
+      if (!document.hidden) {
+        fetchPresence(true)
+        if (!ws || ws.readyState === WebSocket.CLOSED) {
+          window.clearTimeout(reconnectTimer)
+          connectWs()
+        }
+      }
+    }
+
+    // Immediate fetch + real-time WebSocket + 10s REST fallback polling
+    fetchPresence(true)
     connectWs()
+    pollTimer = window.setInterval(() => {
+      if (!document.hidden) fetchPresence(false)
+    }, 10000)
+
+    document.addEventListener('visibilitychange', onVisibilityOrOnline)
+    window.addEventListener('online', onVisibilityOrOnline)
 
     return () => {
       active = false
       window.clearInterval(heartbeatTimer)
       window.clearTimeout(reconnectTimer)
+      window.clearInterval(pollTimer)
+      window.clearTimeout(retryTimer)
+      document.removeEventListener('visibilitychange', onVisibilityOrOnline)
+      window.removeEventListener('online', onVisibilityOrOnline)
       ws?.close()
     }
   }, [userId])
